@@ -11,21 +11,22 @@ public class MainManager : MonoBehaviour
     public Rigidbody Ball;
 
     public Text ScoreText;
+    public Text BestScoreText; // Assign the text from your screenshot here
     public GameObject GameOverText;
-    
+
     private bool m_Started = false;
     private int m_Points;
-    
     private bool m_GameOver = false;
 
-    
-    // Start is called before the first frame update
     void Start()
     {
+        // Display High Score at start
+        SetBestScoreText();
+
         const float step = 0.6f;
         int perLine = Mathf.FloorToInt(4.0f / step);
-        
-        int[] pointCountArray = new [] {1,1,2,2,5,5};
+
+        int[] pointCountArray = new[] { 1, 1, 2, 2, 5, 5 };
         for (int i = 0; i < LineCount; ++i)
         {
             for (int x = 0; x < perLine; ++x)
@@ -35,6 +36,15 @@ public class MainManager : MonoBehaviour
                 brick.PointValue = pointCountArray[i];
                 brick.onDestroyed.AddListener(AddPoint);
             }
+        }
+    }
+
+    void SetBestScoreText()
+    {
+        if (DataManager.Instance != null)
+        {
+            BestScoreText.text = $"Best Score : {DataManager.Instance.HighScorePlayerName} : {DataManager.Instance.HighScore}";
+            ScoreText.text = $"{DataManager.Instance.CurrentPlayerName} Score : {m_Points}";
         }
     }
 
@@ -65,12 +75,21 @@ public class MainManager : MonoBehaviour
     void AddPoint(int point)
     {
         m_Points += point;
-        ScoreText.text = $"Score : {m_Points}";
+        ScoreText.text = $"{DataManager.Instance.CurrentPlayerName} Score : {m_Points}";
     }
 
     public void GameOver()
     {
         m_GameOver = true;
         GameOverText.SetActive(true);
+
+        // Save High Score logic
+        if (DataManager.Instance != null && m_Points > DataManager.Instance.HighScore)
+        {
+            DataManager.Instance.HighScore = m_Points;
+            DataManager.Instance.HighScorePlayerName = DataManager.Instance.CurrentPlayerName;
+            DataManager.Instance.SaveDataToFile();
+            SetBestScoreText();
+        }
     }
 }
